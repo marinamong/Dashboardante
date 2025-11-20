@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard de Ventas • Productos de Arte</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+    /* ESTILO PROPORCIONADO POR EL USUARIO: Oscuro, Elegante, Tonos Dorados y Rojos */
+    body {
+        margin: 0;
+        padding: 0;
+        background-color: #0d0b10; /* Fondo oscuro principal */
+        color: #f3e6d9; /* Color de texto claro (crema) */
+        font-family: "Georgia", serif;
+    }
+
+    header {
+        background: linear-gradient(to right, #370016, #140008); /* Degradado oscuro y profundo */
+        padding: 25px;
+        text-align: center;
+        color: #f3e6d9;
+        font-size: 28px;
+        letter-spacing: 1px;
+        border-bottom: 2px solid #b8860b; /* Acento dorado */
+    }
+
+    .container {
+        width: 90%;
+        max-width: 1400px;
+        margin: 30px auto;
+    }
+
+    h2 {
+        color: #ffdf8c; /* Dorado claro */
+        margin-bottom: 10px;
+        text-shadow: 0 0 5px #b8860b; /* Sombra sutil dorada */
+        font-size: 1.8em;
+        font-weight: normal;
+    }
+
+    .filters {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 25px;
+        /* Estilo para centrar los controles si la pantalla es más pequeña que el container */
+        justify-content: flex-start;
+    }
+
+    select {
+        padding: 10px;
+        background-color: #1a0f14; /* Fondo de control oscuro */
+        color: #ffdf8c;
+        border: 1px solid #b8860b;
+        border-radius: 5px;
+        cursor: pointer;
+        font-family: "Georgia", serif;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 25px;
+        background-color: #1a0f14;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    th, td {
+        border: 1px solid #b8860b;
+        padding: 12px;
+        text-align: center;
+    }
+
+    th {
+        background-color: #370016;
+        color: #ffdf8c;
+        font-weight: bold;
+        letter-spacing: 0.5px;
+    }
+
+    tr:nth-child(even) {
+        background-color: #130a0f; /* Raya oscura sutil */
+    }
+    
+    tr:hover {
+        background-color: #2a1520; /* Resaltado al pasar el ratón */
+    }
+
+    .chart-container {
+        background: #1a0f14;
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid #b8860b;
+        margin-bottom: 40px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7);
+        height: 500px; /* Altura fija para el contenedor del gráfico */
+        position: relative;
+    }
+    
+    /* Aseguramos que el canvas dentro del contenedor use todo el espacio */
+    .chart-container canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+</style>
+</head>
+
+<body>
+<header>👑 Dashboard de Ventas • Productos de Arte 2025</header>
+
+<div class="container">
+
+    <h2>Filtros</h2>
+    <div class="filters">
+        <select id="productoSelect">
+            <option value="Todos">Todos los productos</option>
+        </select>
+
+        <select id="mesSelect">
+            <option value="Todos">Todos los meses</option>
+            </select>
+    </div>
+
+    <h2>Gráfico de Ventas (Unidades)</h2>
+    <div class="chart-container">
+        <canvas id="chartVentas"></canvas>
+    </div>
+
+    <h2>Tabla de Datos Brutos</h2>
+    <table id="tablaVentas">
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Mes</th>
+                <th>Ventas (Unidades)</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+</div>
+
+<script>
+// 1. DATASET REAL (basado en el archivo CSV anterior)
+const rawData = [
+    // Producto,Mes,Ventas
+    ["Lienzo Aurora","Enero",107],["Lienzo Aurora","Febrero",97],["Lienzo Aurora","Marzo",19],["Lienzo Aurora","Abril",111],["Lienzo Aurora","Mayo",76],["Lienzo Aurora","Junio",25],["Lienzo Aurora","Julio",107],["Lienzo Aurora","Agosto",126],["Lienzo Aurora","Septiembre",79],["Lienzo Aurora","Octubre",92],["Lienzo Aurora","Noviembre",121],["Lienzo Aurora","Diciembre",104],
+    ["Mini Retrato Estelar","Enero",108],["Mini Retrato Estelar","Febrero",135],["Mini Retrato Estelar","Marzo",57],["Mini Retrato Estelar","Abril",6],["Mini Retrato Estelar","Mayo",92],["Mini Retrato Estelar","Junio",42],["Mini Retrato Estelar","Julio",134],["Mini Retrato Estelar","Agosto",25],["Mini Retrato Estelar","Septiembre",62],["Mini Retrato Estelar","Octubre",26],["Mini Retrato Estelar","Noviembre",93],["Mini Retrato Estelar","Diciembre",53],
+    ["Esbozo Express","Enero",63],["Esbozo Express","Febrero",19],["Esbozo Express","Marzo",55],["Esbozo Express","Abril",112],["Esbozo Express","Mayo",59],["Esbozo Express","Junio",68],["Esbozo Express","Julio",135],["Esbozo Express","Agosto",55],["Esbozo Express","Septiembre",60],["Esbozo Express","Octubre",76],["Esbozo Express","Noviembre",100],["Esbozo Express","Diciembre",31],
+    ["Póster Edición Limitada — Cian & Magma","Enero",8],["Póster Edición Limitada — Cian & Magma","Febrero",73],["Póster Edición Limitada — Cian & Magma","Marzo",125],["Póster Edición Limitada — Cian & Magma","Abril",43],["Póster Edición Limitada — Cian & Magma","Mayo",15],["Póster Edición Limitada — Cian & Magma","Junio",82],["Póster Edición Limitada — Cian & Magma","Julio",16],["Póster Edición Limitada — Cian & Magma","Agosto",18],["Póster Edición Limitada — Cian & Magma","Septiembre",16],["Póster Edición Limitada — Cian & Magma","Octubre",20],["Póster Edición Limitada — Cian & Magma","Noviembre",85],["Póster Edición Limitada — Cian & Magma","Diciembre",140],
+    ["Taller de Acuarela para Principiantes","Enero",37],["Taller de Acuarela para Principiantes","Febrero",127],["Taller de Acuarela para Principiantes","Marzo",9],["Taller de Acuarela para Principiantes","Abril",45],["Taller de Acuarela para Principiantes","Mayo",32],["Taller de Acuarela para Principiantes","Junio",139],["Taller de Acuarela para Principiantes","Julio",76],["Taller de Acuarela para Principiantes","Agosto",16],["Taller de Acuarela para Principiantes","Septiembre",37],["Taller de Acuarela para Principiantes","Octubre",52],["Taller de Acuarela para Principiantes","Noviembre",66],["Taller de Acuarela para Principiantes","Diciembre",41],
+    ["Retrato Pet Lover","Enero",103],["Retrato Pet Lover","Febrero",108],["Retrato Pet Lover","Marzo",39],["Retrato Pet Lover","Abril",105],["Retrato Pet Lover","Mayo",135],["Retrato Pet Lover","Junio",5],["Retrato Pet Lover","Julio",9],["Retrato Pet Lover","Agosto",146],["Retrato Pet Lover","Septiembre",107],["Retrato Pet Lover","Octubre",31],["Retrato Pet Lover","Noviembre",141],["Retrato Pet Lover","Diciembre",19],
+    ["Broche Bordado — Flor Boreal","Enero",15],["Broche Bordado — Flor Boreal","Febrero",24],["Broche Bordado — Flor Boreal","Marzo",10],["Broche Bordado — Flor Boreal","Abril",14],["Broche Bordado — Flor Boreal","Mayo",15],["Broche Bordado — Flor Boreal","Junio",26],["Broche Bordado — Flor Boreal","Julio",10],["Broche Bordado — Flor Boreal","Agosto",11],["Broche Bordado — Flor Boreal","Septiembre",10],["Broche Bordado — Flor Boreal","Octubre",4],["Broche Bordado — Flor Boreal","Noviembre",5],["Broche Bordado — Flor Boreal","Diciembre",4],
+].map(row => ({
+    producto: row[0],
+    mes: row[1],
+    ventas: row[2]
+}));
+
+// 2. Extracción de Listas Únicas
+const allProducts = [...new Set(rawData.map(d => d.producto))].sort();
+const allMonths = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+// 3. Inicialización
+let chartVentas;
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Poblar select de productos
+    const selectProducto = document.getElementById("productoSelect");
+    allProducts.forEach(p => {
+        const opt = document.createElement("option");
+        opt.textContent = p;
+        opt.value = p;
+        selectProducto.appendChild(opt);
+    });
+    
+    // Poblar select de meses
+    const selectMes = document.getElementById("mesSelect");
+    allMonths.forEach(m => {
+        const opt = document.createElement("option");
+        opt.textContent = m;
+        opt.value = m;
+        selectMes.appendChild(opt);
+    });
+
+    // Agregar eventos a los filtros
+    selectProducto.addEventListener("change", actualizarVista);
+    selectMes.addEventListener("change", actualizarVista);
+
+    // Cargar dashboard inicial
+    actualizarVista();
+});
+
+// 4. Lógica de Filtrado y Actualización
+const tablaBody = document.querySelector("#tablaVentas tbody");
+const selectProducto = document.getElementById("productoSelect");
+const selectMes = document.getElementById("mesSelect");
+
+
+function actualizarVista() {
+    const filtroProducto = selectProducto.value;
+    const filtroMes = selectMes.value;
+
+    const filtrados = rawData.filter(d => 
+        (filtroProducto === "Todos" || d.producto === filtroProducto) &&
+        (filtroMes === "Todos" || d.mes === filtroMes)
+    );
+
+    actualizarTabla(filtrados);
+    actualizarGrafico(filtrados, filtroProducto, filtroMes);
+}
+
+function actualizarTabla(filas) {
+    tablaBody.innerHTML = "";
+    filas.forEach(f => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${f.producto}</td><td>${f.mes}</td><td>${f.ventas}</td>`;
+        tablaBody.appendChild(tr);
+    });
+}
+
+function actualizarGrafico(filas, filtroProducto, filtroMes) {
+    if (chartVentas) chartVentas.destroy();
+
+    let chartType = 'bar';
+    let labels, sales;
+    let labelText = "Ventas (Unidades)";
+
+    // Lógica para elegir etiquetas y tipo de gráfico:
+    if (filtroProducto === "Todos" && filtroMes === "Todos") {
+        // Modo: Ventas totales por producto (Barra)
+        const totals = filas.reduce((acc, d) => {
+            acc[d.producto] = (acc[d.producto] || 0) + d.ventas;
+            return acc;
+        }, {});
+        labels = Object.keys(totals);
+        sales = Object.values(totals);
+        labelText = "Ventas Totales (Unidades)";
+        chartType = 'bar';
+    } else if (filtroProducto !== "Todos" && filtroMes === "Todos") {
+        // Modo: Tendencia mensual de un solo producto (Línea)
+        labels = allMonths;
+        sales = allMonths.map(m => filas.find(d => d.mes === m)?.ventas || 0);
+        labelText = `Ventas Mensuales de ${filtroProducto}`;
+        chartType = 'line';
+    } else {
+        // Modo: Producto específico en mes específico o filtro mixto (Barra simple)
+        labels = filas.map(f => f.producto + " en " + f.mes);
+        sales = filas.map(f => f.ventas);
+        labelText = "Ventas Exactas";
+        chartType = 'bar';
+    }
+
+
+    const ctx = document.getElementById("chartVentas");
+    
+    // Configuración de Chart.js para el estilo dramático
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: {
+                grid: { 
+                    color: 'rgba(184, 134, 11, 0.2)', // Acento dorado suave para líneas de rejilla
+                    borderColor: '#b8860b' 
+                },
+                ticks: { color: '#f3e6d9' }
+            },
+            y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(184, 134, 11, 0.2)' },
+                ticks: { color: '#f3e6d9' }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false,
+                labels: { color: '#ffdf8c' }
+            },
+            tooltip: {
+                backgroundColor: '#370016', // Fondo rojo oscuro
+                titleColor: '#ffdf8c',
+                bodyColor: '#f3e6d9',
+                borderColor: '#b8860b',
+                borderWidth: 1
+            }
+        }
+    };
+
+    const datasetConfig = {
+        label: labelText,
+        data: sales,
+        // Colores de acento: Rojo profundo (#990000) o Dorado (#b8860b)
+        backgroundColor: (chartType === 'bar') ? 'rgba(184, 134, 11, 0.7)' : 'rgba(153, 0, 0, 0.3)', 
+        borderColor: (chartType === 'bar') ? '#b8860b' : '#990000',
+        borderWidth: (chartType === 'line') ? 3 : 1,
+        tension: (chartType === 'line') ? 0.4 : 0,
+        fill: (chartType === 'line') ? true : false,
+        pointBackgroundColor: (chartType === 'line') ? '#ffdf8c' : undefined
+    };
+
+
+    chartVentas = new Chart(ctx, {
+        type: chartType,
+        data: {
+            labels: labels,
+            datasets: [datasetConfig]
+        },
+        options: chartOptions
+    });
+}
+</script>
+
+</body>
+</html>
